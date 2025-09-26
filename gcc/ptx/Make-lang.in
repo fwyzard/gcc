@@ -1,0 +1,98 @@
+# Top level -*- makefile -*- fragment for PTX.
+# Copyright (C) 2025 Free Software Foundation, Inc.
+
+#This file is part of GCC.
+
+#GCC is free software; you can redistribute it and/or modify
+#it under the terms of the GNU General Public License as published by
+#the Free Software Foundation; either version 3, or (at your option)
+#any later version.
+
+#GCC is distributed in the hope that it will be useful,
+#but WITHOUT ANY WARRANTY; without even the implied warranty of
+#MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+#GNU General Public License for more details.
+
+# You should have received a copy of the GNU General Public License
+# along with GCC; see the file COPYING3.  If not see
+# <http://www.gnu.org/licenses/>.
+
+PTXCC_INSTALL_NAME := $(shell echo ptxcc|sed '$(program_transform_name)')
+PTXCC_TARGET_INSTALL_NAME := $(target_noncanonical)-$(shell echo ptxcc|sed '$(program_transform_name)')
+
+ptx: ptxcc1$(exeext)
+
+.PHONY: ptx
+
+# Driver
+
+PTXCC_OBJS = \
+   $(GCC_OBJS) \
+   ptx/ptxspec.o \
+   $(END)
+
+ptxcc$(exeext): $(PTXCC_OBJS) $(EXTRA_GCC_OBJS) libcommon-target.a $(LIBDEPS)
+	+$(LINKER) $(ALL_LINKERFLAGS) $(LDFLAGS) -o $@ \
+	  $(PTXCC_OBJS) $(EXTRA_GCC_OBJS) libcommon-target.a \
+	  $(EXTRA_GCC_LIBS) $(LIBS)
+
+# The compiler proper
+
+ptx_OBJS = \
+    ptx/ptxcc1.o ptx/ptx-convert.o \
+    $(END)
+
+ptxcc1$(exeext): attribs.o $(ptx_OBJS) $(BACKEND) $(LIBDEPS)
+	+$(LLINKER) $(ALL_LINKERFLAGS) $(LDFLAGS) -o $@ \
+	      attribs.o $(ptx_OBJS) $(BACKEND) $(LIBS) $(BACKENDLIBS)
+
+ptx.all.cross:
+
+ptx.start.encap: ptxcc$(exeext)
+ptx.rest.encap:
+
+ptx.install-common: installdirs
+	-rm -f $(DESTDIR)$(bindir)/$(PTXCC_INSTALL_NAME)$(exeext)
+	$(INSTALL_PROGRAM) ptxcc$(exeext) $(DESTDIR)$(bindir)/$(PTXCC_INSTALL_NAME)$(exeext)
+	rm -f $(DESTDIR)$(bindir)/$(PTXCC_TARGET_INSTALL_NAME)$(exeext); \
+	( cd $(DESTDIR)$(bindir) && \
+      $(LN) $(PTXCC_INSTALL_NAME)$(exeext) $(PTXCC_TARGET_INSTALL_NAME)$(exeext) ); \
+
+# Required goals, they still do nothing
+ptx.install-man:
+ptx.install-info:
+ptx.install-pdf:
+ptx.install-plugin:
+ptx.install-html:
+
+# No ptx-specific selftests
+selftest-ptx:
+
+ptx.info:
+ptx.dvi:
+ptx.pdf:
+ptx.html:
+ptx.man:
+ptx.mostlyclean:
+ptx.clean:
+ptx.distclean:
+ptx.maintainer-clean:
+
+# make uninstall
+ptx.uninstall:
+	-rm -f ptxcc$(exeext) ptxcc1$(exeext)
+	-rm -f $(ptx_OBJS)
+
+# Used for handling bootstrap
+ptx.stage1: stage1-start
+	-mv ptx/*$(objext) stage1/ptx
+ptx.stage2: stage2-start
+	-mv ptx/*$(objext) stage2/ptx
+ptx.stage3: stage3-start
+	-mv ptx/*$(objext) stage3/ptx
+ptx.stage4: stage4-start
+	-mv ptx/*$(objext) stage4/ptx
+ptx.stageprofile: stageprofile-start
+	-mv ptx/*$(objext) stageprofile/ptx
+ptx.stagefeedback: stagefeedback-start
+	-mv ptx/*$(objext) stagefeedback/ptx
